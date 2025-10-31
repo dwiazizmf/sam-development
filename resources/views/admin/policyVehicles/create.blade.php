@@ -278,7 +278,7 @@
             </div>
             <div class="form-group">
                 <label for="nilai_pertanggungan">{{ trans('cruds.policyVehicle.fields.nilai_pertanggungan') }}</label>
-                <input class="form-control {{ $errors->has('nilai_pertanggungan') ? 'is-invalid' : '' }}" type="number" name="nilai_pertanggungan" id="nilai_pertanggungan" value="{{ old('nilai_pertanggungan', '') }}" step="0.01">
+                <input class="form-control {{ $errors->has('nilai_pertanggungan') ? 'is-invalid' : '' }}" type="number" name="nilai_pertanggungan" id="nilai_pertanggungan" value="{{ old('nilai_pertanggungan', '') }}">
                 @if($errors->has('nilai_pertanggungan'))
                     <span class="text-danger">{{ $errors->first('nilai_pertanggungan') }}</span>
                 @endif

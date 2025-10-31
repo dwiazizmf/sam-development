@@ -174,4 +174,68 @@ class ClaimsController extends Controller
 
         return response(null, Response::HTTP_NO_CONTENT);
     }
+
+    public function getDocuments(Request $request) 
+    {
+        // 1. Ambil Data dari Request
+        $claimType = $request->input('coverage_claim');
+        $policyId = $request->input('policies_id');
+
+        // Lakukan validasi dasar
+        if (empty($claimType) || empty($policyId)) {
+            // Mengembalikan respons error 400 (Bad Request)
+            return response()->json([
+                'error' => 'Parameter tidak lengkap.'
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        // $companyId = DB::table('policies_centrals', 'pc')
+        //             ->join('insurance_products as ip', 'ip.id', '=', 'pc.insurance_product_id')
+        //             ->join('insurance_companies as ic', 'ic.id', '=', 'ip.insurance_company_id')
+        //             ->where('pc.id', $policyId)
+        //             ->select('ic.id')
+        //             ->value('ic.id');
+
+        // 1. Tentukan kolom-kolom yang ingin Anda SELECT
+        $selectFields = [
+            'ctg.claim_group_name',
+            'claim_type_code',
+            'ct.claim_type_name',
+            'dtc.document_name',
+        ];
+
+        // 2. Bangun Query menggunakan Query Builder
+        // $results = DB::table('document_types_claims', 'dtc')
+        //     ->leftJoin('claim_types as ct', 'ct.id', '=', 'dtc.claim_type_id')
+        //     ->join('claim_type_groups as ctg', 'ctg.id', '=', 'dtc.claim_type_group_id')
+        //     ->where('dtc.insurance_company_id', $companyId)
+        //     ->where(function ($query) {
+        //         $query->whereNull('claim_type_code')
+        //             ->orWhere('claim_type_code', $claimType);
+        //     })
+        //     ->select($selectFields)
+        //     ->get(); 
+
+        // return $results->toArray();
+
+        $requiredDocuments = [
+            [
+                'field_name' => 'surat_klaim', 
+                'label' => 'Surat Pengajuan Klaim Resmi',
+                'helper' => 'Surat permohonan klaim yang ditandatangani.'
+            ],
+            [
+                'field_name' => 'ktp_tertanggung', 
+                'label' => 'Scan KTP Tertanggung',
+                'helper' => 'Kartu Identitas (KTP/SIM) yang masih berlaku.'
+            ],
+            [
+                'field_name' => 'bukti_kerugian', 
+                'label' => 'Bukti Kerugian/Kwitansi',
+                'helper' => 'Foto atau scan bukti kerugian yang dialami.'
+            ]
+        ];
+        
+        return response()->json($requiredDocuments);
+    }
 }

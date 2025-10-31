@@ -126,6 +126,9 @@
                 @endif
                 <span class="help-block">{{ trans('cruds.claim.fields.assigned_to_user_helper') }}</span>
             </div>
+            <div id="required_documents_list">
+                <p>Silakan pilih Tipe Klaim untuk melihat daftar dokumen yang diperlukan.</p>
+            </div>
             <div class="form-group">
                 <button class="btn btn-danger" type="submit">
                     {{ trans('global.save') }}
@@ -134,7 +137,77 @@
         </form>
     </div>
 </div>
+@endsection
 
 
+@section('scripts')
+<script>
+    $(document).ready(function() {        
+        // DAFTARKAN LISTENER BARU KHUSUS UNTUK SELECT2
+        $('#claim_type_id').on('change', function() {
+            // Panggil fungsi Anda di sini
+            changeClaimType(); 
+        });
+        
+          /**
+         * Mengambil data dokumen dari server dan membangun HTML form upload.
+         */
+        function changeClaimType() {
+            var coverage_claim = $('#claim_type_id').val();
+            var policies_id = $('#policies_id').val();
+            var $documentListArea = $('#required_documents_list'); 
 
+            if (!coverage_claim || !policies_id) {
+                $documentListArea.html('<p class="text-danger">Pilih Tipe Klaim dan Polis terlebih dahulu.</p>');
+                return; 
+            }
+            
+            $.ajax({
+                method: 'GET',
+                // GANTI URL INI sesuai dengan URL endpoint CodeIgniter Anda
+                url: '{{ route('admin.claims.getDocuments') }}', 
+                data: { 
+                    coverage_claim: coverage_claim, 
+                    policies_id: policies_id 
+                },
+                dataType: 'json', // PENTING: Mengharapkan respons dalam format JSON
+                beforeSend: function() {
+                    $documentListArea.html('<div class="text-center"><i class="fa fa-spinner fa-spin"></i> Memuat daftar dokumen...</div>');
+                }
+            })
+            .done(function (data) {
+                // 'data' sekarang adalah JSON Array dari dokumen yang diwajibkan
+                
+                let htmlContent = '';
+                
+                if (data.length === 0) {
+                    htmlContent = '<p class="text-info">Tidak ada dokumen yang diwajibkan untuk klaim ini.</p>';
+                } else {
+                    // LOOP melalui setiap objek dokumen dalam array JSON
+                    $.each(data, function(index, doc) {
+                        // Membuat struktur HTML sesuai permintaan Anda
+                        htmlContent += `
+                        <div class="form-group">
+                            <label for="${doc.field_name}">${doc.label}</label>
+                            
+                            <input class="form-control" type="file" 
+                                name="documents[${doc.field_name}]" id="${doc.field_name}" 
+                                required> 
+                                
+                            <span class="help-block">${doc.helper}</span>
+                        </div>
+                        `;
+                    });
+                }
+                
+                // Memperbarui DIV dengan semua input file yang telah dibuat
+                $documentListArea.html(htmlContent);
+            })
+            .fail(function (jqXHR, textStatus, errorThrown) {
+                console.error("AJAX Error:", textStatus, errorThrown, jqXHR.responseText);
+                $documentListArea.html('<p class="text-danger">Gagal mengambil data. Cek error di Console.</p>');
+            });
+        }
+    });
+</script>
 @endsection

@@ -10,6 +10,8 @@ use App\Http\Requests\UpdateContactContactRequest;
 use App\Models\ContactCompany;
 use App\Models\ContactContact;
 use App\Models\StatusProspect;
+
+use App\Models\CrmCustomer;
 use App\Models\User;
 use Gate;
 use Illuminate\Http\Request;
@@ -149,6 +151,20 @@ class ContactContactsController extends Controller
     {
         $contactContact->update($request->all());
 
+        if ($request->status_prospect_id == 2) {
+            $insertCustomer = $this->storeToCustomer($contactContact);
+            //dd($insertCustomer);
+            if ($insertCustomer) {
+                $contactContact->converted_agent_id = $insertCustomer;
+                $contactContact->save();
+                $request->session()->flash('status', 'Contact saved and converted to Customer successfully!');
+            } else {
+                $request->session()->flash('status', 'Contact saved successfully!');
+            }
+        }
+       
+
+
         return redirect()->route('admin.contact-contacts.index');
     }
 
@@ -179,5 +195,28 @@ class ContactContactsController extends Controller
         }
 
         return response(null, Response::HTTP_NO_CONTENT);
+    }
+
+    public function storeToCustomer(ContactContact $contactContact)
+    {
+        abort_if(Gate::denies('contact_contact_create'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+
+        $crmCustomer = CrmCustomer::create([
+            'first_name' => $contactContact->contact_first_name,
+            'last_name' => $contactContact->contact_last_name,
+            'status_id' => 2, // Assuming 2 is the default status for new customers
+            'email' => $contactContact->contact_email,
+            'phone' => $contactContact->contact_phone_1,
+            'address' => $contactContact->contact_address,
+            'description' => $contactContact->contact_description,
+            'nama_pic' => $contactContact->lead_source_detail,
+            'updated_by_id' => auth()->user()->id,
+            'updated_at' => now(),
+            'created_by_id' => auth()->user()->id,
+        ]);
+
+        $idBaru = $crmCustomer->id;
+
+       return ($crmCustomer) ? $idBaru : null;
     }
 }

@@ -128,6 +128,7 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'mi
     Route::resource('product-types', 'ProductTypeController');
 
     // Claims
+    Route::get('claims/get-documents', 'ClaimsController@getDocuments')->name('claims.getDocuments');
     Route::delete('claims/destroy', 'ClaimsController@massDestroy')->name('claims.massDestroy');
     Route::post('claims/parse-csv-import', 'ClaimsController@parseCsvImport')->name('claims.parseCsvImport');
     Route::post('claims/process-csv-import', 'ClaimsController@processCsvImport')->name('claims.processCsvImport');

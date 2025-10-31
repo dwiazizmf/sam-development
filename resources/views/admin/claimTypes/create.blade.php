@@ -36,7 +36,7 @@
                 <select class="form-control {{ $errors->has('claim_type_code') ? 'is-invalid' : '' }}" name="claim_type_code" id="claim_type_code" required>
                     <option value disabled {{ old('claim_type_code', null) === null ? 'selected' : '' }}>{{ trans('global.pleaseSelect') }}</option>
                     @foreach(App\Models\ClaimType::CLAIM_COVERAGE as $key => $label)
-                        <option value="{{ $key }}" {{ old('claim_type_code', 'pa') === (string) $key ? 'selected' : '' }}>{{ $label }}</option>
+                        <option value="{{ $key }}" {{ old('claim_type_code', '') === (string) $key ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach
                 </select>
                 @if($errors->has('claim_type_code'))
@@ -85,7 +85,4 @@
         </form>
     </div>
 </div>
-
-
-
 @endsection
