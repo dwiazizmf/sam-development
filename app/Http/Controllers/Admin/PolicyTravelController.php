@@ -22,6 +22,8 @@ use App\Http\Requests\UpdatePolicyUnifiedRequest;
 use App\Http\Requests\StorePolicyUnifiedRequest;
 use App\Models\ApiSyncLog;
 use Illuminate\Support\Facades\DB;
+use App\Services\InvoiceManagerService;
+use App\Services\AlertManagerService;
 
 class PolicyTravelController extends Controller
 {
@@ -147,7 +149,7 @@ class PolicyTravelController extends Controller
         return view('admin.policyTravels.create', compact('assigned_to_customers', 'assigned_to_users', 'insurance_products', 'isAdmin'));
     }
 
-    public function store(StorePolicyUnifiedRequest $request, PolicyTravel $policyTravel)
+    public function store(StorePolicyUnifiedRequest $request, PolicyTravel $policyTravel, InvoiceManagerService $manager, AlertManagerService $alertManager)
     {
         abort_if(Gate::denies('policy_travel_create'), Response::HTTP_FORBIDDEN, '403 Forbidden');
         try {
@@ -167,6 +169,22 @@ class PolicyTravelController extends Controller
             $childData = $request->childData();
             $childData['id_policies_id'] = $policiesCentral->id;
             $policyTravel->create($childData);
+            
+            $childData['notes'] = 'Asuransi Perjalanan Mega Umroh ASPU Jumlah 34 Pax Periode perjalanan : 2025-11-18 s.d. 2025-11-30';
+            $manager->manageInvoice(
+                $request->centralData(),
+                $childData,
+                null,   
+                'insert'
+            );
+
+            if ($request->input('assigned_to_user_id') != Auth()->user()->id) {
+                $alertManager->manageAlert([
+                    'alert_text' => 'User '.Auth()->user()->name.' telah menambahkan polis baru untukmu',
+                    'alert_link' => url("admin/policy-travels").'/'.$policiesCentral->id,
+                    'assigned_to_user_id' => $request->input('assigned_to_user_id'),
+                ]);
+            }
             
             DB::commit(); // simpan semua perubahan
 

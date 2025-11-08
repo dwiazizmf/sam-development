@@ -20,9 +20,18 @@ trait MultiTenantModelTrait
             });
             if (! $isAdmin) {
                 static::addGlobalScope('created_by_id', function (Builder $builder) {
-                    $field = sprintf('%s.%s', $builder->getQuery()->from, 'created_by_id');
+                    /*$field = sprintf('%s.%s', $builder->getQuery()->from, 'created_by_id');
 
-                    $builder->where($field, auth()->id())->orWhereNull($field);
+                    $builder->where($field, auth()->id())->orWhereNull($field);*/
+
+                    $table = $builder->getQuery()->from;
+                    $userId = auth()->id();
+
+                    $builder->where(function ($q) use ($table, $userId) {
+                        $q->where("{$table}.created_by_id", $userId)
+                        ->orWhere("{$table}.assigned_to_user_id", $userId)
+                        ->orWhereNull("{$table}.created_by_id");
+                    });
                 });
             }
         }
