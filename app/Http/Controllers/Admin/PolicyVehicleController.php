@@ -25,6 +25,8 @@ use Illuminate\Support\Facades\DB;
 
 use App\Http\Requests\StorePolicyUnifiedRequest;
 use App\Http\Requests\UpdatePolicyUnifiedRequest;
+use App\Services\InvoiceManagerService;
+use App\Services\AlertManagerService;
 
 class PolicyVehicleController extends Controller
 {
@@ -161,7 +163,7 @@ class PolicyVehicleController extends Controller
         return view('admin.policyVehicles.create', compact('assigned_to_customers', 'assigned_to_users', 'insurance_products', 'isAdmin', 'jenis_pertanggungans', 'perluasan_pertanggungans'));
     }
 
-    public function store(StorePolicyUnifiedRequest $request, PolicyVehicle $policyVehicle)
+    public function store(StorePolicyUnifiedRequest $request, PolicyVehicle $policyVehicle, InvoiceManagerService $manager, AlertManagerService $alertManager)
     {
         abort_if(Gate::denies('policy_vehicle_create'), Response::HTTP_FORBIDDEN, '403 Forbidden');
         try {
@@ -186,6 +188,24 @@ class PolicyVehicleController extends Controller
 
             if ($media = $request->input('ck-media', false)) {
                 Media::whereIn('id', $media)->update(['model_id' => $subPolis->id]);
+            }
+
+            //insert ke invoice
+            $childData['notes'] = 'Asuransi Perjalanan Mega Umroh ASPU Jumlah 34 Pax Periode perjalanan : 2025-11-18 s.d. 2025-11-30';
+            $manager->manageInvoice(
+                $request->centralData(),
+                $childData,
+                null,   
+                'insert'
+            );
+
+            //kirim alert k user assigned
+            if ($request->input('assigned_to_user_id') != Auth()->user()->id) {
+                $alertManager->manageAlert([
+                    'alert_text' => 'User '.Auth()->user()->name.' telah menambahkan polis baru untukmu',
+                    'alert_link' => url("admin/policy-travels").'/'.$policiesCentral->id,
+                    'assigned_to_user_id' => $request->input('assigned_to_user_id'),
+                ]);
             }
 
             DB::commit(); // simpan semua perubahan

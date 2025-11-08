@@ -24,6 +24,8 @@ use Illuminate\Support\Facades\DB;
 
 use App\Http\Requests\StorePolicyUnifiedRequest;
 use App\Http\Requests\UpdatePolicyUnifiedRequest;
+use App\Services\InvoiceManagerService;
+use App\Services\AlertManagerService;
 
 class PolicyRumahGedungController extends Controller
 {
@@ -157,7 +159,7 @@ class PolicyRumahGedungController extends Controller
         return view('admin.policyRumahGedungs.create', compact('assigned_to_customers', 'assigned_to_users', 'insurance_products', 'isAdmin', 'jenis_pakets', 'jenis_rumah_gedungs'));
     }
 
-    public function store(StorePolicyUnifiedRequest $request, PolicyRumahGedung $policyRumahGedung)
+    public function store(StorePolicyUnifiedRequest $request, PolicyRumahGedung $policyRumahGedung, InvoiceManagerService $manager, AlertManagerService $alertManager)
     {
         abort_if(Gate::denies('policy_rumah_gedung_create'), Response::HTTP_FORBIDDEN, '403 Forbidden');
         try {
@@ -183,6 +185,24 @@ class PolicyRumahGedungController extends Controller
 
             if ($media = $request->input('ck-media', false)) {
                 Media::whereIn('id', $media)->update(['model_id' => $subPolis->id]);
+            }
+
+            //insert ke invoice
+            $childData['notes'] = 'Asuransi Perjalanan Mega Umroh ASPU Jumlah 34 Pax Periode perjalanan : 2025-11-18 s.d. 2025-11-30';
+            $manager->manageInvoice(
+                $request->centralData(),
+                $childData,
+                null,   
+                'insert'
+            );
+
+            //kirim alert k user assigned
+            if ($request->input('assigned_to_user_id') != Auth()->user()->id) {
+                $alertManager->manageAlert([
+                    'alert_text' => 'User '.Auth()->user()->name.' telah menambahkan polis baru untukmu',
+                    'alert_link' => url("admin/policy-travels").'/'.$policiesCentral->id,
+                    'assigned_to_user_id' => $request->input('assigned_to_user_id'),
+                ]);
             }
 
             DB::commit(); // simpan semua perubahan

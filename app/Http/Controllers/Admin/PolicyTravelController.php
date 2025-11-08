@@ -170,6 +170,7 @@ class PolicyTravelController extends Controller
             $childData['id_policies_id'] = $policiesCentral->id;
             $policyTravel->create($childData);
             
+            //insert ke invoice
             $childData['notes'] = 'Asuransi Perjalanan Mega Umroh ASPU Jumlah 34 Pax Periode perjalanan : 2025-11-18 s.d. 2025-11-30';
             $manager->manageInvoice(
                 $request->centralData(),
@@ -178,6 +179,7 @@ class PolicyTravelController extends Controller
                 'insert'
             );
 
+            //kirim alert k user assigned
             if ($request->input('assigned_to_user_id') != Auth()->user()->id) {
                 $alertManager->manageAlert([
                     'alert_text' => 'User '.Auth()->user()->name.' telah menambahkan polis baru untukmu',
